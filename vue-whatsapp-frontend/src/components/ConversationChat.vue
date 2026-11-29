@@ -1,173 +1,117 @@
 <template>
   <div class="conversation-chat-container">
-    <!-- 🎯 Header de la conversación -->
-    <div class="chat-header bg-white border-b border-gray-200 p-4">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center space-x-3">
-          <button
-            @click="$emit('back')"
-            class="text-gray-500 hover:text-gray-700 transition-colors"
-          >
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-            </svg>
-          </button>
-          
-          <div class="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold"
-               :class="conversation.isContact ? 'bg-green-500' : 'bg-gray-500'">
-            {{ getInitials(conversation.contactName || conversation.phoneNumber) }}
-          </div>
-          
-          <div>
-            <h3 class="font-semibold text-gray-900">
-              {{ conversation.contactName || conversation.phoneNumber }}
-            </h3>
-            <p class="text-sm text-gray-500">
-              {{ conversation.isContact ? 'Contacto' : 'No Contacto' }} • 
-              {{ conversation.unreadCount > 0 ? `${conversation.unreadCount} no leídos` : 'Todos leídos' }}
-            </p>
-          </div>
-        </div>
-        
-        <div class="flex items-center space-x-2">
-          <span class="px-2 py-1 text-xs rounded-full"
-                :class="conversation.isContact ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'">
-            {{ conversation.isContact ? '📱 Contacto' : '📱 No Contacto' }}
-          </span>
-          
+    <header class="chat-header flex items-center gap-3 border-b border-stone-100 px-4 py-3">
+      <button class="btn-icon -ml-1" aria-label="Cerrar conversación" title="Cerrar conversación" @click="$emit('back')">
+        <ArrowLeftIcon class="h-4 w-4" />
+      </button>
 
-        </div>
+      <div
+        class="avatar h-10 w-10 text-sm"
+        :class="conversation.isContact ? 'bg-brand-50 text-brand-800' : 'bg-stone-100 text-stone-600'"
+        aria-hidden="true"
+      >
+        {{ getInitials(conversation.contactName || conversation.phoneNumber || '?') }}
       </div>
-      
-      <!-- 🔍 Barra de búsqueda de mensajes -->
-      <div class="mt-3">
-        <div class="relative">
-          <input
-            v-model="searchQuery"
-            @input="onSearchInput"
-            @keydown.enter="searchMessages(searchQuery)"
-            type="text"
-            placeholder="🔍 Buscar en mensajes..."
-            class="w-full px-4 py-2 pl-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-            </svg>
-          </div>
-          <button
-            v-if="searchQuery"
-            @click="clearSearch"
-            class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
-          >
-            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-            </svg>
-          </button>
-        </div>
-        
 
-      </div>
-    </div>
-
-    <!-- 📱 Área de mensajes -->
-    <div class="messages-area flex-1 overflow-y-auto p-4 bg-gray-50">
-      <div v-if="isLoadingMessages" class="text-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-        <p class="mt-2 text-gray-600">
-          {{ searchQuery ? 'Buscando mensajes...' : 'Cargando mensajes...' }}
+      <div class="min-w-0 flex-1">
+        <h2 class="truncate font-semibold tracking-tight text-stone-900">{{ conversation.contactName || conversation.phoneNumber }}</h2>
+        <p class="num truncate text-xs text-stone-500">
+          {{ conversation.isContact ? 'Contacto' : 'Fuera de la agenda' }}
+          <template v-if="conversation.contactName"> · {{ conversation.phoneNumber }}</template>
         </p>
       </div>
-      
-      <div v-else-if="storeMessages.length === 0" class="text-center py-8 text-gray-500">
-        <div class="text-4xl mb-2">💬</div>
-        <p v-if="searchQuery">No se encontraron mensajes para "{{ searchQuery }}"</p>
-        <p v-else>No hay mensajes en esta conversación</p>
-        <p class="text-sm mt-1" v-if="!searchQuery">¡Sé el primero en escribir!</p>
+
+      <div class="relative hidden w-56 sm:block">
+        <MagnifyingGlassIcon class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+        <input
+          v-model="searchQuery"
+          type="search"
+          placeholder="Buscar en el chat"
+          aria-label="Buscar mensajes"
+          class="field bg-stone-50 py-1.5 pl-9 pr-8"
+          @input="onSearchInput"
+          @keydown.enter="searchMessages(searchQuery)"
+        />
+        <button v-if="searchQuery" class="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700" aria-label="Limpiar búsqueda" @click="clearSearch">
+          <XMarkIcon class="h-4 w-4" />
+        </button>
       </div>
-      
-      <div v-else class="space-y-3">
-        <!-- 🔍 Indicador de búsqueda activa -->
-        <div v-if="searchQuery" class="text-center py-2 bg-blue-50 border border-blue-200 rounded-lg">
-          <p class="text-sm text-blue-700">
-            🔍 Mostrando resultados para "{{ searchQuery }}" ({{ storeMessages.length }} mensajes)
-          </p>
+    </header>
+
+    <div class="messages-area chat-canvas overflow-y-auto px-4 py-5 sm:px-8" aria-live="polite">
+      <div v-if="isLoadingMessages" class="space-y-3" aria-busy="true">
+        <div v-for="n in 5" :key="n" class="flex" :class="n % 2 ? 'justify-start' : 'justify-end'">
+          <div class="h-10 animate-pulse rounded-2xl bg-stone-200/70" :class="n % 3 ? 'w-48' : 'w-64'"></div>
         </div>
-        
+      </div>
+
+      <div v-else-if="storeMessages.length === 0" class="flex h-full flex-col items-center justify-center gap-2 text-center">
+        <p class="text-sm font-medium text-stone-700">
+          {{ searchQuery ? `Ningún mensaje contiene "${searchQuery}"` : 'Sin mensajes todavía' }}
+        </p>
+        <p v-if="!searchQuery" class="text-sm text-stone-500">Escribí abajo para iniciar la conversación.</p>
+      </div>
+
+      <div v-else class="mx-auto max-w-3xl space-y-1.5">
+        <p v-if="searchQuery" class="mb-4 text-center text-xs text-stone-500">
+          <span class="num">{{ storeMessages.length }}</span> resultados para "{{ searchQuery }}"
+        </p>
+
         <div
           v-for="message in storeMessages"
           :key="message.id"
-          class="message-item"
-          :class="message.fromMe ? 'message-outgoing' : 'message-incoming'"
+          class="flex"
+          :class="message.fromMe ? 'justify-end' : 'justify-start'"
         >
-          <div class="flex" :class="message.fromMe ? 'justify-end' : 'justify-start'">
-            <div class="max-w-xs lg:max-w-md px-4 py-2 rounded-lg"
-                 :class="message.fromMe 
-                   ? 'bg-blue-600 text-white' 
-                   : 'bg-white text-gray-900 border border-gray-200'">
-              <div class="message-content">
-                <p class="text-sm">{{ message.body }}</p>
-                <div class="flex items-center justify-between mt-1">
-                  <span class="text-xs opacity-75">
-                    {{ formatMessageTime(message.timestamp) }}
-                  </span>
-                  <span v-if="message.fromMe" class="text-xs opacity-75">
-                    {{ getMessageStatus(message.status) }}
-                  </span>
-                </div>
-              </div>
-            </div>
+          <div
+            class="max-w-[78%] px-3.5 py-2 text-[14px] leading-relaxed shadow-sm"
+            :class="message.fromMe
+              ? 'rounded-2xl rounded-br-md bg-brand-700 text-white'
+              : 'rounded-2xl rounded-bl-md bg-white text-stone-900 ring-1 ring-stone-900/5'"
+          >
+            <p class="whitespace-pre-wrap break-words">{{ message.body }}</p>
+            <p class="num mt-0.5 flex items-center justify-end gap-1 text-[11px]" :class="message.fromMe ? 'text-white/70' : 'text-stone-400'">
+              {{ formatMessageTime(message.timestamp) }}
+              <span v-if="message.fromMe" :class="{ 'text-sky-200': message.status === 'READ' }">{{ getMessageStatus(message.status) }}</span>
+            </p>
           </div>
         </div>
-        
-        <!-- 🔄 Botón para cargar más mensajes -->
-        <div v-if="!searchQuery && storeMessages.length > 0" class="text-center py-4">
-          <button
-            @click="loadMoreMessages"
-            :disabled="isLoadingMore"
-            class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            <span v-if="isLoadingMore">
-              <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600 mx-auto"></div>
-            </span>
-            <span v-else>📚 Cargar más mensajes</span>
+
+        <div v-if="!searchQuery" class="pt-4 text-center">
+          <button class="btn-ghost text-xs" :disabled="isLoadingMore" @click="loadMoreMessages">
+            <ArrowPathIcon class="h-3.5 w-3.5" :class="{ 'animate-spin': isLoadingMore }" aria-hidden="true" />
+            {{ isLoadingMore ? 'Cargando' : 'Cargar mensajes anteriores' }}
           </button>
         </div>
       </div>
     </div>
 
-    <!-- 📝 Área de escritura -->
-    <div class="message-input-area bg-white border-t border-gray-200 p-4">
-      <div class="flex items-center space-x-3">
-        <div class="flex-1">
-          <textarea
-            v-model="newMessage"
-            @keydown.enter.prevent="sendMessage"
-            placeholder="Escribe un mensaje..."
-            class="w-full px-3 py-2 border border-gray-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            rows="2"
-          ></textarea>
-        </div>
-        
-        <button
-          @click="sendMessage"
-          :disabled="!newMessage.trim() || isSending"
-          class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
-          <span v-if="isSending">📤</span>
-          <span v-else>📤</span>
-        </button>
-      </div>
-      
-      <div v-if="isSending" class="mt-2 text-sm text-gray-500 text-center">
-        Enviando mensaje...
-      </div>
-    </div>
+    <form class="message-input-area flex items-end gap-2 border-t border-stone-100 bg-white p-3" @submit.prevent="sendMessage">
+      <label for="composer" class="sr-only">Mensaje</label>
+      <textarea
+        id="composer"
+        v-model="newMessage"
+        rows="1"
+        placeholder="Escribí un mensaje"
+        class="field max-h-40 min-h-[40px] resize-none bg-stone-50 py-2.5 [field-sizing:content]"
+        @keydown.enter.exact.prevent="sendMessage"
+      ></textarea>
+      <button
+        type="submit"
+        class="btn-primary h-10 w-10 shrink-0 p-0"
+        :disabled="!newMessage.trim() || isSending"
+        :aria-label="isSending ? 'Enviando' : 'Enviar mensaje'"
+      >
+        <span v-if="isSending" class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
+        <PaperAirplaneIcon v-else class="h-4 w-4" aria-hidden="true" />
+      </button>
+    </form>
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent, ref, onMounted, watch, computed, onUnmounted } from 'vue'
+import { ArrowLeftIcon, ArrowPathIcon, MagnifyingGlassIcon, PaperAirplaneIcon, XMarkIcon } from '@heroicons/vue/20/solid'
 import { useStore } from 'vuex'
 import { Conversation, Message } from '../types'
 import { whatsAppService } from '../services/whatsAppService'
@@ -175,6 +119,7 @@ import { whatsAppService } from '../services/whatsAppService'
 
 export default defineComponent({
   name: 'ConversationChat',
+  components: { ArrowLeftIcon, ArrowPathIcon, MagnifyingGlassIcon, PaperAirplaneIcon, XMarkIcon },
   props: {
     conversation: {
       type: Object as () => Conversation,
@@ -612,61 +557,19 @@ export default defineComponent({
   display: flex;
   flex-direction: column;
   height: 100%;
-  max-height: 100vh;
+  min-height: 0;
 }
-
-.chat-header {
+.chat-header,
+.message-input-area {
   flex-shrink: 0;
 }
-
 .messages-area {
   flex: 1;
   min-height: 0;
 }
-
-.message-input-area {
-  flex-shrink: 0;
-}
-
-.message-item {
-  animation: fadeIn 0.3s ease-in;
-}
-
-.message-outgoing .message-content {
-  text-align: right;
-}
-
-.message-incoming .message-content {
-  text-align: left;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Scrollbar personalizado */
-.messages-area::-webkit-scrollbar {
-  width: 6px;
-}
-
-.messages-area::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 3px;
-}
-
-.messages-area::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
-  border-radius: 3px;
-}
-
-.messages-area::-webkit-scrollbar-thumb:hover {
-  background: #a8a8a8;
+.chat-canvas {
+  background-color: theme('colors.stone.50');
+  background-image: radial-gradient(theme('colors.stone.200') 1px, transparent 1px);
+  background-size: 18px 18px;
 }
 </style>

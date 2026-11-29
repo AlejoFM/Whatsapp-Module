@@ -37,6 +37,10 @@ export const whatsAppService = {
     await api.post(`/whatsapp/sessions/${sessionId}/disconnect`)
   },
 
+  async deleteSession(sessionId: string): Promise<void> {
+    await api.delete(`/whatsapp/sessions/${sessionId}`)
+  },
+
   // Mensajes
   async sendMessage(sessionId: string, data: SendMessageRequest): Promise<Message> {
     const response = await api.post<ApiResponse<Message>>(`/whatsapp/sessions/${sessionId}/messages`, data)

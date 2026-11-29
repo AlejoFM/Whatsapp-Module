@@ -67,6 +67,23 @@ export class WhatsAppController {
     }
   }
 
+  async deleteSession(req: Request, res: Response): Promise<void> {
+    try {
+      const { sessionId } = req.params;
+
+      if (!sessionId) {
+        ApiResponse.badRequest(res, 'Session ID is required');
+        return;
+      }
+
+      await this.whatsAppService.deleteSession(sessionId);
+      ApiResponse.success(res, 'Session deleted successfully');
+    } catch (error) {
+      console.error('Error deleting session:', error);
+      ApiResponse.internalServerError(res, 'Failed to delete session');
+    }
+  }
+
   async getSessionStatus(req: Request, res: Response): Promise<void> {
     try {
       const { sessionId } = req.params;

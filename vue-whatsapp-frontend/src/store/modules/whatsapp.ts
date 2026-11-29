@@ -88,7 +88,7 @@ const whatsapp: Module<WhatsAppState, unknown> = {
     UPDATE_SESSION(state, updatedSession: WhatsAppSession) {
       const index = state.sessions.findIndex(s => s.id === updatedSession.id)
       if (index !== -1) {
-        state.sessions[index] = updatedSession
+        state.sessions[index] = { ...state.sessions[index], ...updatedSession }
       }
     },
     SET_CONVERSATIONS(state, conversations: Conversation[]) {
@@ -275,6 +275,18 @@ const whatsapp: Module<WhatsAppState, unknown> = {
         throw error
       } finally {
         commit('SET_LOADING', false)
+      }
+    },
+
+    async deleteSession({ commit, state }, sessionId: string) {
+      try {
+        commit('SET_ERROR', null)
+        await whatsAppService.deleteSession(sessionId)
+        socketService.leaveSession(sessionId)
+        commit('SET_SESSIONS', state.sessions.filter(s => s.id !== sessionId))
+      } catch (error) {
+        commit('SET_ERROR', error instanceof Error ? error.message : 'Error deleting session')
+        throw error
       }
     },
 

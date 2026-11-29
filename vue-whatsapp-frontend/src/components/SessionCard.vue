@@ -1,115 +1,99 @@
 <template>
-  <div class="bg-gray-50 rounded-lg p-4 border border-gray-200">
-    <div class="flex items-center justify-between mb-3">
-      <div class="flex items-center space-x-3">
-        <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-          <span class="text-green-600 font-semibold text-sm">{{ session.clientId?.charAt(0).toUpperCase() }}</span>
-        </div>
-        <div>
-          <h4 class="font-medium text-gray-900">{{ session?.clientId || 'Sin ID' }}</h4>
-          <p class="text-sm text-gray-500">
-            {{ session?.phoneNumber || 'Sin número' }}
-          </p>
-        </div>
+  <article class="panel group flex flex-col p-5 transition duration-200 hover:shadow-lift animate-rise">
+    <div class="flex items-start gap-3">
+      <div
+        class="avatar h-11 w-11 text-base"
+        :class="session.isConnected ? 'bg-brand-700 text-white' : 'bg-stone-100 text-stone-500'"
+        aria-hidden="true"
+      >
+        {{ initial }}
       </div>
-      <div class="flex items-center space-x-2">
-        <!-- Indicador de sincronización -->
-        <div v-if="session?.isConnected" class="flex items-center gap-1 text-xs text-green-600">
-          <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-          <span>Sincronizando</span>
-        </div>
-        
-        <span
-          :class="[
-            'px-2 py-1 text-xs rounded-full',
-            session?.isConnected
-              ? 'bg-green-100 text-green-800'
-              : 'bg-gray-100 text-gray-800'
-          ]"
-        >
-          {{ session?.isConnected ? 'Conectado' : 'Desconectado' }}
-        </span>
+      <div class="min-w-0 flex-1">
+        <h3 class="truncate font-semibold tracking-tight text-stone-900">{{ session.clientId || 'Sin ID' }}</h3>
+        <p class="num truncate text-sm text-stone-500">{{ session.phoneNumber || 'Número sin definir' }}</p>
       </div>
+      <span
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium"
+        :class="session.isConnected ? 'bg-brand-50 text-brand-800' : 'bg-stone-100 text-stone-600'"
+      >
+        <span class="dot h-1.5 w-1.5" :class="session.isConnected ? 'bg-brand-500' : 'bg-stone-400'"></span>
+        {{ session.isConnected ? 'Conectada' : 'Desconectada' }}
+      </span>
     </div>
 
-    <div class="text-sm text-gray-600 mb-4">
-      <p>Creado: {{ formatDate(session.createdAt) }}</p>
-      <p v-if="session.lastSeen">Última vez: {{ formatDate(session.lastSeen) }}</p>
-    </div>
+    <dl class="mt-5 grid grid-cols-2 gap-3 text-xs">
+      <div>
+        <dt class="text-stone-400">Creada</dt>
+        <dd class="num mt-0.5 text-stone-700">{{ formatDate(session.createdAt) }}</dd>
+      </div>
+      <div>
+        <dt class="text-stone-400">Última actividad</dt>
+        <dd class="num mt-0.5 text-stone-700">{{ formatDate(session.lastSeen) }}</dd>
+      </div>
+    </dl>
 
-    <div class="flex space-x-2">
-      <!-- Botones para sesiones conectadas -->
-      <template v-if="session?.isConnected">
-        <button
-          @click="$emit('view-conversations', session?.id)"
-          class="flex-1 bg-blue-600 text-white px-3 py-2 rounded-md text-sm hover:bg-blue-700 transition-colors"
-        >
-          Ver Conversaciones
+    <div class="mt-5 flex items-center gap-2 border-t border-stone-100 pt-4">
+      <template v-if="session.isConnected">
+        <button class="btn-primary flex-1" @click="$emit('view-conversations', session.id)">
+          <ChatBubbleLeftRightIcon class="h-4 w-4" aria-hidden="true" />
+          Abrir chats
         </button>
-        <button
-          @click="$emit('disconnect', session?.id)"
-          class="px-3 py-2 text-red-600 border border-red-300 rounded-md text-sm hover:bg-red-50 transition-colors"
-        >
-          Desconectar
-        </button>
+        <button class="btn-ghost" @click="$emit('disconnect', session.id)">Desconectar</button>
       </template>
 
-      <!-- Botones para sesiones desconectadas -->
-      <template v-else>
-        <button
-          @click="$emit('connect', session?.id)"
-          class="flex-1 bg-green-600 text-white px-3 py-2 rounded-md text-sm hover:bg-green-700 transition-colors"
-        >
-          Conectar
-        </button>
-        <button
-          @click="$emit('delete', session?.id)"
-          class="px-3 py-2 text-red-600 border border-red-300 rounded-md text-sm hover:bg-red-50 transition-colors"
-        >
+      <template v-else-if="confirmingDelete">
+        <p class="flex-1 text-sm text-stone-600">¿Eliminar esta sesión?</p>
+        <button class="btn-ghost" @click="confirmingDelete = false">Cancelar</button>
+        <button class="btn bg-red-600 text-white hover:bg-red-700" :disabled="busy" @click="$emit('delete', session.id)">
           Eliminar
         </button>
       </template>
+
+      <template v-else>
+        <button class="btn-primary flex-1" :disabled="busy" @click="$emit('connect', session.id)">
+          <span v-if="busy" class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
+          <QrCodeIcon v-else class="h-4 w-4" aria-hidden="true" />
+          {{ busy ? 'Generando QR' : 'Vincular con QR' }}
+        </button>
+        <button class="btn-icon hover:bg-red-50 hover:text-red-600" :disabled="busy" aria-label="Eliminar sesión" title="Eliminar sesión" @click="confirmingDelete = true">
+          <TrashIcon class="h-4 w-4" />
+        </button>
+      </template>
     </div>
-  </div>
+  </article>
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue'
+import { defineComponent, computed, ref, PropType } from 'vue'
+import { ChatBubbleLeftRightIcon, QrCodeIcon, TrashIcon } from '@heroicons/vue/20/solid'
 import { WhatsAppSession } from '../types'
 
 export default defineComponent({
   name: 'SessionCard',
+  components: { ChatBubbleLeftRightIcon, QrCodeIcon, TrashIcon },
   props: {
     session: {
-      type: Object as () => WhatsAppSession,
+      type: Object as PropType<WhatsAppSession>,
       required: true
+    },
+    busy: {
+      type: Boolean,
+      default: false
     }
   },
   emits: ['connect', 'disconnect', 'delete', 'view-conversations'],
-  setup() {
-    const formatDate = (dateString: string | Date | null | undefined) => {
-      if (!dateString) return 'N/A'
-      
-      try {
-        const date = new Date(dateString)
-        if (isNaN(date.getTime())) return 'N/A'
-        
-        return date.toLocaleString('es-ES', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit'
-        })
-      } catch (error) {
-        console.warn('Error formatting date:', dateString, error)
-        return 'N/A'
-      }
+  setup(props) {
+    const confirmingDelete = ref(false)
+    const initial = computed(() => (props.session.clientId || '?').charAt(0).toUpperCase())
+
+    const formatDate = (value: string | Date | null | undefined) => {
+      if (!value) return '—'
+      const date = new Date(value)
+      if (isNaN(date.getTime())) return '—'
+      return date.toLocaleString('es-AR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
     }
 
-    return {
-      formatDate
-    }
+    return { confirmingDelete, initial, formatDate }
   }
 })
 </script>

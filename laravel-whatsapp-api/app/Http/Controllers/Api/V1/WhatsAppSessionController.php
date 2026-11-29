@@ -142,6 +142,23 @@ class WhatsAppSessionController extends Controller
         }
     }
 
+    public function destroy(string $id): JsonResponse
+    {
+        try {
+            $response = Http::delete("{$this->nodeServiceUrl}/api/whatsapp/sessions/{$id}");
+
+            return response()->json($response->json() ?? [
+                'success' => false,
+                'message' => 'Error al eliminar sesión en el servicio de WhatsApp'
+            ], $response->status());
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error de conexión: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
     /**
      * Iniciar sincronización progresiva
      */

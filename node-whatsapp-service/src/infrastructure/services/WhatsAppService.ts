@@ -342,6 +342,11 @@ export class WhatsAppService implements IWhatsAppService {
     });
   }
 
+  async deleteSession(sessionId: string): Promise<void> {
+    await this.disconnectSession(sessionId);
+    await this.sessionRepository.delete(sessionId);
+  }
+
   // Método para limpiar archivos de sesión de manera robusta
   private async cleanupSessionFiles(sessionId: string): Promise<void> {
     try {
@@ -2734,23 +2739,23 @@ export class WhatsAppService implements IWhatsAppService {
 
   // 🔧 Método para obtener la ruta correcta del ejecutable de Puppeteer según el sistema operativo
   private getPuppeteerExecutablePath(): string {
-    const os = require('os');
-    const platform = os.platform();
-    
-    if (platform === 'win32') {
-      // En Windows, usar la ruta por defecto de Puppeteer (bundled Chromium)
-      return '';
-    } else if (platform === 'linux') {
-      // En Linux, usar la ruta por defecto o chromium-browser
-      return '/usr/bin/chromium-browser';
-    } else if (platform === 'darwin') {
-      // En macOS, usar la ruta por defecto
-      return '';
-    } else {
-      // Para otros sistemas, usar la ruta por defecto
-      return '';
-    }
+    // Primer navegador instalado en el sistema; '' = Chromium descargado por Puppeteer.
+    const { existsSync } = require('fs');
+    const { join } = require('path');
+    const winRoots = [process.env['PROGRAMFILES'], process.env['PROGRAMFILES(X86)'], process.env['LOCALAPPDATA']]
+      .filter((root): root is string => Boolean(root));
+    const candidates: string[] = [
+      ...winRoots.map(root => join(root, 'Google', 'Chrome', 'Application', 'chrome.exe')),
+      ...winRoots.map(root => join(root, 'Microsoft', 'Edge', 'Application', 'msedge.exe')),
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/usr/bin/google-chrome',
+      '/usr/bin/chromium-browser',
+      '/usr/bin/chromium'
+    ];
+    return candidates.find(path => existsSync(path)) || '';
   }
+
+
 
   // 🔧 Método para limpiar sesiones anteriores y evitar conflictos
   private async cleanupPreviousSession(clientId: string): Promise<void> {

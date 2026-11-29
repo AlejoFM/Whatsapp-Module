@@ -39,6 +39,7 @@ Route::prefix('whatsapp')->group(function () {
     Route::get('sessions/{sessionId}', [WhatsAppSessionController::class, 'show']);
     Route::post('sessions/{sessionId}/connect', [WhatsAppSessionController::class, 'connect']);
     Route::post('sessions/{sessionId}/disconnect', [WhatsAppSessionController::class, 'disconnect']);
+    Route::delete('sessions/{sessionId}', [WhatsAppSessionController::class, 'destroy']);
     
     // Mensajes
     Route::post('sessions/{sessionId}/messages', [WhatsAppMessageController::class, 'store']);
@@ -50,9 +51,9 @@ Route::prefix('whatsapp')->group(function () {
     // Conversaciones
     Route::get('sessions/{sessionId}/conversations', [WhatsAppContactController::class, 'conversations']);
     Route::get('sessions/{sessionId}/conversations/realtime', [WhatsAppContactController::class, 'conversationsRealtime']);
-    Route::get('sessions/{sessionId}/conversations/{phoneNumber}', [WhatsAppContactController::class, 'conversation']);
     Route::get('sessions/{sessionId}/conversations/contacts', [WhatsAppContactController::class, 'conversations']);
     Route::get('sessions/{sessionId}/conversations/non-contacts', [WhatsAppContactController::class, 'nonContactConversations']);
+    Route::get('sessions/{sessionId}/conversations/{phoneNumber}', [WhatsAppContactController::class, 'conversation']);
     
     // Chats y Mensajes
     Route::get('sessions/{sessionId}/chats/contacts', [WhatsAppContactController::class, 'contactChats']);

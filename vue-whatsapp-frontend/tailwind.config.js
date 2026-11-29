@@ -1,43 +1,43 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
-    "./index.html",
+    "./public/index.html",
     "./src/**/*.{vue,js,ts,jsx,tsx}",
   ],
   theme: {
     extend: {
       colors: {
-        whatsapp: {
-          green: '#25D366',
-          dark: '#128C7E',
-          light: '#DCF8C6',
-          gray: '#E5DDD5'
-        }
+        // Un solo acento: verde petróleo desaturado. Neutros: stone (gris cálido).
+        brand: {
+          50: '#effaf7',
+          100: '#d6f1ea',
+          200: '#ade2d5',
+          300: '#7ccbba',
+          400: '#4aac9a',
+          500: '#2b8f7e',
+          600: '#1d7566',
+          700: '#0f6b5c',
+          800: '#134f45',
+          900: '#12423a',
+        },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['Geist', 'system-ui', 'sans-serif'],
+        mono: ['"Geist Mono"', 'ui-monospace', 'monospace'],
       },
-      animation: {
-        'fade-in': 'fadeIn 0.5s ease-in-out',
-        'slide-up': 'slideUp 0.3s ease-out',
-        'bounce-in': 'bounceIn 0.6s ease-out',
+      boxShadow: {
+        soft: '0 1px 2px rgba(41, 37, 36, 0.04), 0 4px 16px -4px rgba(41, 37, 36, 0.08)',
+        lift: '0 2px 4px rgba(41, 37, 36, 0.04), 0 16px 40px -12px rgba(41, 37, 36, 0.22)',
       },
       keyframes: {
-        fadeIn: {
-          '0%': { opacity: '0' },
-          '100%': { opacity: '1' },
-        },
-        slideUp: {
-          '0%': { transform: 'translateY(20px)', opacity: '0' },
+        rise: {
+          '0%': { transform: 'translateY(6px)', opacity: '0' },
           '100%': { transform: 'translateY(0)', opacity: '1' },
         },
-        bounceIn: {
-          '0%': { transform: 'scale(0.3)', opacity: '0' },
-          '50%': { transform: 'scale(1.05)' },
-          '70%': { transform: 'scale(0.9)' },
-          '100%': { transform: 'scale(1)', opacity: '1' },
-        },
-      }
+      },
+      animation: {
+        rise: 'rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both',
+      },
     },
   },
   plugins: [],

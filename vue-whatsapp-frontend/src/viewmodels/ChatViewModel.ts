@@ -443,7 +443,7 @@ export class ChatViewModel {
   // 🔤 NUEVO: Método para obtener el ícono del ordenamiento actual
   getSortIcon(sortBy: 'name' | 'phoneNumber' | 'isContact' | 'lastMessage'): string {
     if (this.contactsSortBy.value !== sortBy) {
-      return '↕️' // Sin ordenamiento
+      return ''
     }
     
     return this.contactsSortOrder.value === 'asc' ? '↑' : '↓'

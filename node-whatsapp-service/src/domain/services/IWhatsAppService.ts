@@ -7,6 +7,7 @@ export interface IWhatsAppService {
   createSession(data: WhatsAppSessionCreate): Promise<WhatsAppSession>;
   connectSession(sessionId: string): Promise<{ qrCode: string; session: WhatsAppSession }>;
   disconnectSession(sessionId: string): Promise<void>;
+  deleteSession(sessionId: string): Promise<void>;
   getSessionStatus(sessionId: string): Promise<WhatsAppSession>;
   getAllSessions(): Promise<WhatsAppSession[]>;
   

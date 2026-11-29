@@ -129,6 +129,18 @@ kiteprop-challenge/
 - **Navegador moderno** con soporte para ES2020+
 - **Chrome/Chromium** (recomendado para wwebjs)
 
+## ⚡ Inicio rápido (Windows)
+
+Con dependencias instaladas (`npm install` en `node-whatsapp-service` y `vue-whatsapp-frontend`, `composer install` en `laravel-whatsapp-api`) y los `.env` creados:
+
+```powershell
+./start-interview.ps1   # levanta Node (3000) -> Laravel (8000) -> Vue (8080)
+```
+
+> **Navegador para WhatsApp Web:** el servicio Node usa el Chrome o Edge instalado en el sistema (se detecta solo). Si no hay ninguno, ejecutá `npx puppeteer browsers install chrome` o definí `PUPPETEER_EXECUTABLE_PATH`.
+>
+> Las sesiones se guardan en memoria: al reiniciar Node hay que volver a crearlas (la vinculación de WhatsApp sí persiste en `node-whatsapp-service/sessions/`).
+
 ## 🚀 Instalación y Configuración
 
 ### 1. Clonar el Repositorio
@@ -147,7 +159,7 @@ cd node-whatsapp-service
 npm install
 
 # Crear archivo de entorno
-cp .env.example .env
+cp env.example .env
 
 # Configurar variables de entorno
 # PORT=3000
@@ -192,7 +204,7 @@ cd vue-whatsapp-frontend
 npm install
 
 # Crear archivo de entorno
-cp .env.example .env
+# No hace falta .env: por defecto usa http://localhost:8000/api y http://localhost:3000
 
 # Configurar variables de entorno
 # VUE_APP_API_URL=http://localhost:8000/api
@@ -231,7 +243,7 @@ RATE_LIMIT_MAX_REQUESTS=100
 ### Variables de Entorno Frontend (.env)
 
 ```env
-VUE_APP_API_URL=http://localhost:3000/api
+VUE_APP_API_URL=http://localhost:8000/api
 VUE_APP_SOCKET_URL=http://localhost:3000
 ```
 

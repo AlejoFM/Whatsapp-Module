@@ -18,6 +18,7 @@ export class WhatsAppRoutes {
     this.router.get('/sessions/:sessionId', (req, res) => this.controller.getSessionStatus(req, res));
     this.router.post('/sessions/:sessionId/connect', (req, res) => this.controller.connectSession(req, res));
     this.router.post('/sessions/:sessionId/disconnect', (req, res) => this.controller.disconnectSession(req, res));
+    this.router.delete('/sessions/:sessionId', (req, res) => this.controller.deleteSession(req, res));
 
     // Mensajes
     this.router.post('/sessions/:sessionId/messages', (req, res) => this.controller.sendMessage(req, res));
@@ -28,10 +29,9 @@ export class WhatsAppRoutes {
     // Conversaciones
     this.router.get('/sessions/:sessionId/conversations', (req, res) => this.controller.getConversations(req, res));
     this.router.get('/sessions/:sessionId/conversations/realtime', (req, res) => this.controller.getConversationsRealtime(req, res));
-    this.router.get('/sessions/:sessionId/conversations/:phoneNumber', (req, res) => this.controller.getConversation(req, res));
-    
     this.router.get('/sessions/:sessionId/conversations/contacts', (req, res) => this.controller.getConversations(req, res));
     this.router.get('/sessions/:sessionId/conversations/non-contacts', (req, res) => this.controller.getNonContactConversations(req, res));
+    this.router.get('/sessions/:sessionId/conversations/:phoneNumber', (req, res) => this.controller.getConversation(req, res));
     
     this.router.get('/sessions/:sessionId/chats/contacts', (req, res) => this.controller.getContactChatsBatch(req, res));
     this.router.get('/sessions/:sessionId/chats/non-contacts', (req, res) => this.controller.getNonContactChatsBatch(req, res));
