@@ -1,115 +1,94 @@
-<template>
-  <div class="bg-gray-50 rounded-lg p-4 border border-gray-200">
-    <div class="flex items-center justify-between mb-3">
-      <div class="flex items-center space-x-3">
-        <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-          <span class="text-green-600 font-semibold text-sm">{{ session.clientId?.charAt(0).toUpperCase() }}</span>
-        </div>
-        <div>
-          <h4 class="font-medium text-gray-900">{{ session?.clientId || 'Sin ID' }}</h4>
-          <p class="text-sm text-gray-500">
-            {{ session?.phoneNumber || 'Sin número' }}
-          </p>
-        </div>
-      </div>
-      <div class="flex items-center space-x-2">
-        <!-- Indicador de sincronización -->
-        <div v-if="session?.isConnected" class="flex items-center gap-1 text-xs text-green-600">
-          <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-          <span>Sincronizando</span>
-        </div>
-        
-        <span
-          :class="[
-            'px-2 py-1 text-xs rounded-full',
-            session?.isConnected
-              ? 'bg-green-100 text-green-800'
-              : 'bg-gray-100 text-gray-800'
-          ]"
-        >
-          {{ session?.isConnected ? 'Conectado' : 'Desconectado' }}
-        </span>
-      </div>
-    </div>
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { ChatBubbleLeftRightIcon, QrCodeIcon, TrashIcon, BoltIcon } from '@heroicons/vue/20/solid'
+import type { Session } from '../api'
+import { fullDate, prettyPhone } from '../format'
 
-    <div class="text-sm text-gray-600 mb-4">
-      <p>Creado: {{ formatDate(session.createdAt) }}</p>
-      <p v-if="session.lastSeen">Última vez: {{ formatDate(session.lastSeen) }}</p>
-    </div>
+const props = defineProps<{ session: Session; busy?: boolean }>()
+defineEmits<{ connect: [id: string]; disconnect: [id: string]; remove: [id: string]; open: [id: string] }>()
 
-    <div class="flex space-x-2">
-      <!-- Botones para sesiones conectadas -->
-      <template v-if="session?.isConnected">
-        <button
-          @click="$emit('view-conversations', session?.id)"
-          class="flex-1 bg-blue-600 text-white px-3 py-2 rounded-md text-sm hover:bg-blue-700 transition-colors"
-        >
-          Ver Conversaciones
-        </button>
-        <button
-          @click="$emit('disconnect', session?.id)"
-          class="px-3 py-2 text-red-600 border border-red-300 rounded-md text-sm hover:bg-red-50 transition-colors"
-        >
-          Desconectar
-        </button>
-      </template>
-
-      <!-- Botones para sesiones desconectadas -->
-      <template v-else>
-        <button
-          @click="$emit('connect', session?.id)"
-          class="flex-1 bg-green-600 text-white px-3 py-2 rounded-md text-sm hover:bg-green-700 transition-colors"
-        >
-          Conectar
-        </button>
-        <button
-          @click="$emit('delete', session?.id)"
-          class="px-3 py-2 text-red-600 border border-red-300 rounded-md text-sm hover:bg-red-50 transition-colors"
-        >
-          Eliminar
-        </button>
-      </template>
-    </div>
-  </div>
-</template>
-
-<script lang="ts">
-import { defineComponent } from 'vue'
-import { WhatsAppSession } from '../types'
-
-export default defineComponent({
-  name: 'SessionCard',
-  props: {
-    session: {
-      type: Object as () => WhatsAppSession,
-      required: true
-    }
-  },
-  emits: ['connect', 'disconnect', 'delete', 'view-conversations'],
-  setup() {
-    const formatDate = (dateString: string | Date | null | undefined) => {
-      if (!dateString) return 'N/A'
-      
-      try {
-        const date = new Date(dateString)
-        if (isNaN(date.getTime())) return 'N/A'
-        
-        return date.toLocaleString('es-ES', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit'
-        })
-      } catch (error) {
-        console.warn('Error formatting date:', dateString, error)
-        return 'N/A'
-      }
-    }
-
-    return {
-      formatDate
-    }
-  }
-})
+const confirming = ref(false)
+const STATUS = {
+  connected: { label: 'Conectada', badge: 'bg-brand-50 text-brand-800', dot: 'bg-brand-500' },
+  connecting: { label: 'Conectando', badge: 'bg-amber-50 text-amber-800', dot: 'bg-amber-400 animate-pulse' },
+  qr: { label: 'Esperando QR', badge: 'bg-amber-50 text-amber-800', dot: 'bg-amber-400 animate-pulse' },
+  disconnected: { label: 'Desconectada', badge: 'bg-stone-100 text-stone-600', dot: 'bg-stone-400' }
+} as const
+const status = computed(() => STATUS[props.session.status])
+const phone = computed(() => (props.session.phoneNumber?.match(/^\d+$/) ? prettyPhone(props.session.phoneNumber) : props.session.phoneNumber))
 </script>
+
+<template>
+  <article class="panel flex animate-rise flex-col p-5 transition duration-200 hover:shadow-lift">
+    <div class="flex items-start gap-3">
+      <div
+        class="avatar size-11 text-base"
+        :class="session.status === 'connected' ? 'bg-brand-700 text-white' : 'bg-stone-100 text-stone-500'"
+        aria-hidden="true"
+      >
+        {{ session.clientId.charAt(0).toUpperCase() }}
+      </div>
+      <div class="min-w-0 flex-1">
+        <h3 class="truncate font-semibold tracking-tight text-stone-900">{{ session.clientId }}</h3>
+        <p class="num truncate text-sm text-stone-500">{{ phone || 'Número sin vincular' }}</p>
+      </div>
+      <span class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium" :class="status.badge">
+        <span class="dot size-1.5" :class="status.dot"></span>
+        {{ status.label }}
+      </span>
+    </div>
+
+    <dl class="mt-5 grid grid-cols-2 gap-3 text-xs">
+      <div>
+        <dt class="text-stone-400">Creada</dt>
+        <dd class="num mt-0.5 text-stone-700">{{ fullDate(session.createdAt) }}</dd>
+      </div>
+      <div>
+        <dt class="text-stone-400">Última conexión</dt>
+        <dd class="num mt-0.5 text-stone-700">{{ fullDate(session.lastSeen) }}</dd>
+      </div>
+    </dl>
+
+    <div class="mt-5 flex items-center gap-2 border-t border-stone-100 pt-4">
+      <template v-if="confirming">
+        <p class="flex-1 text-sm text-stone-600">¿Desvincular y borrar el historial?</p>
+        <button class="btn-ghost" @click="confirming = false">Cancelar</button>
+        <button class="btn-danger" :disabled="busy" @click="$emit('remove', session.id)">Borrar</button>
+      </template>
+
+      <template v-else>
+        <template v-if="session.status === 'connected'">
+          <button class="btn-primary flex-1" @click="$emit('open', session.id)">
+            <ChatBubbleLeftRightIcon class="size-4" aria-hidden="true" />
+            Abrir chats
+          </button>
+          <button class="btn-ghost" :disabled="busy" title="Corta la conexión; se vuelve a conectar sin QR" @click="$emit('disconnect', session.id)">
+            Pausar
+          </button>
+        </template>
+
+        <button v-else-if="session.status === 'connecting'" class="btn-primary flex-1" disabled>
+          <span class="spinner" aria-hidden="true"></span>
+          Conectando
+        </button>
+
+        <button v-else class="btn-primary flex-1" :disabled="busy" @click="$emit('connect', session.id)">
+          <span v-if="busy" class="spinner" aria-hidden="true"></span>
+          <QrCodeIcon v-else-if="session.status === 'qr' || !session.lastSeen" class="size-4" aria-hidden="true" />
+          <BoltIcon v-else class="size-4" aria-hidden="true" />
+          {{ session.status === 'qr' ? 'Mostrar QR' : session.lastSeen ? 'Conectar' : 'Vincular con QR' }}
+        </button>
+
+        <button
+          class="btn-icon hover:bg-red-50 hover:text-red-600"
+          :disabled="busy || session.status === 'connecting'"
+          aria-label="Desvincular y borrar sesión"
+          title="Desvincular y borrar sesión"
+          @click="confirming = true"
+        >
+          <TrashIcon class="size-4" />
+        </button>
+      </template>
+    </div>
+  </article>
+</template>

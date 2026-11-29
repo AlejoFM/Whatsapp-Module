@@ -34,7 +34,6 @@ RUN chown -R www-data:www-data /var/www \
     && chmod -R 755 /var/www/bootstrap/cache
 
 # Copiar configuración de supervisor
-COPY docker/supervisor/laravel-echo.conf /etc/supervisor/conf.d/
 COPY docker/supervisor/supervisord.conf /etc/supervisor/
 
 # Exponer puerto

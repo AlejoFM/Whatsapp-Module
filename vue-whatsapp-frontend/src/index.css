@@ -1,78 +1,110 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-/* Estilos personalizados */
-body {
-  margin: 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+/* Un solo acento (verde petróleo desaturado) sobre grises cálidos (stone). */
+@theme {
+  --font-sans: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
 
-/* Scrollbar personalizado */
-::-webkit-scrollbar {
-  width: 6px;
-}
+  --color-brand-50: #effaf7;
+  --color-brand-100: #d6f1ea;
+  --color-brand-200: #ade2d5;
+  --color-brand-300: #7ccbba;
+  --color-brand-400: #4aac9a;
+  --color-brand-500: #2b8f7e;
+  --color-brand-600: #1d7566;
+  --color-brand-700: #0f6b5c;
+  --color-brand-800: #134f45;
+  --color-brand-900: #12423a;
 
-::-webkit-scrollbar-track {
-  background: #f1f1f1;
-}
+  --shadow-soft: 0 1px 2px rgb(41 37 36 / 0.04), 0 4px 16px -4px rgb(41 37 36 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(41 37 36 / 0.04), 0 16px 40px -12px rgb(41 37 36 / 0.22);
 
-::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
-  border-radius: 3px;
-}
+  --animate-rise: rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
-::-webkit-scrollbar-thumb:hover {
-  background: #a8a8a8;
-}
-
-/* Transiciones suaves */
-.transition-all {
-  transition: all 0.2s ease-in-out;
-}
-
-/* Animaciones */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  @keyframes rise {
+    from { transform: translateY(6px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
   }
 }
 
-.fade-in {
-  animation: fadeIn 0.3s ease-out;
-}
-
-/* Estados de carga */
-.loading {
-  position: relative;
-  overflow: hidden;
-}
-
-.loading::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
-  animation: loading 1.5s infinite;
-}
-
-@keyframes loading {
-  0% {
-    left: -100%;
+@layer base {
+  html,
+  body {
+    @apply bg-stone-100 text-stone-900 antialiased;
   }
-  100% {
-    left: 100%;
+
+  body {
+    margin: 0;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-stone-100;
+  }
+
+  ::selection {
+    @apply bg-brand-100 text-brand-900;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-stone-300) transparent;
+  }
+
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition duration-200 ease-out active:translate-y-px disabled:pointer-events-none disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-brand-700 text-white shadow-xs hover:bg-brand-800;
+}
+@utility btn-secondary {
+  @apply btn bg-white text-stone-700 ring-1 ring-stone-200 ring-inset hover:bg-stone-50 hover:text-stone-900;
+}
+@utility btn-ghost {
+  @apply btn text-stone-600 hover:bg-stone-200/60 hover:text-stone-900;
+}
+@utility btn-danger {
+  @apply btn bg-red-600 text-white hover:bg-red-700;
+}
+@utility btn-icon {
+  @apply inline-flex size-9 items-center justify-center rounded-lg text-stone-500 transition duration-200 hover:bg-stone-200/60 hover:text-stone-900 active:translate-y-px disabled:opacity-50;
+}
+
+@utility field {
+  @apply block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-stone-900 ring-1 ring-stone-200 ring-inset transition duration-200 placeholder:text-stone-400 focus:ring-2 focus:ring-brand-500 focus:outline-none;
+}
+@utility label {
+  @apply mb-1.5 block text-xs font-medium text-stone-600;
+}
+@utility panel {
+  @apply rounded-2xl bg-white shadow-soft ring-1 ring-stone-900/5;
+}
+@utility avatar {
+  @apply flex shrink-0 items-center justify-center rounded-xl font-semibold;
+}
+@utility dot {
+  @apply inline-block size-2 shrink-0 rounded-full;
+}
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+@utility spinner {
+  @apply size-4 animate-spin rounded-full border-2 border-current border-t-transparent;
+}
+@utility conv-row {
+  @apply flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition duration-200 hover:bg-stone-100 active:bg-stone-200/70;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
   }
 }

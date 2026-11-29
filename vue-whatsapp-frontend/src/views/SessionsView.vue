@@ -1,281 +1,160 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { PlusIcon, XMarkIcon, CheckCircleIcon, ExclamationTriangleIcon, DevicePhoneMobileIcon } from '@heroicons/vue/20/solid'
+import SessionCard from '../components/SessionCard.vue'
+import QRModal from '../components/QRModal.vue'
+import { useSessions } from '../stores/sessions'
+
+const store = useSessions()
+const router = useRouter()
+
+const form = ref({ clientId: '' })
+const creating = ref(false)
+const busyId = ref<string | null>(null)
+const qrSessionId = ref<string | null>(null)
+const notice = ref('')
+
+const connected = computed(() => store.sessions.filter(s => s.status === 'connected'))
+const others = computed(() => store.sessions.filter(s => s.status !== 'connected'))
+const qrSession = computed(() => (qrSessionId.value ? store.byId(qrSessionId.value) : undefined))
+
+const notify = (message: string) => {
+  notice.value = message
+  setTimeout(() => { if (notice.value === message) notice.value = '' }, 5000)
+}
+
+// El modal se cierra solo cuando el socket avisa que la sesión quedó conectada.
+watch(() => qrSession.value?.status, status => {
+  if (status !== 'connected' || !qrSession.value) return
+  notify(`Sesión ${qrSession.value.clientId} vinculada.`)
+  setTimeout(() => { qrSessionId.value = null }, 1200)
+})
+
+const create = async () => {
+  creating.value = true
+  const session = await store.create(form.value.clientId.trim())
+  creating.value = false
+  if (session) form.value = { clientId: '' }
+}
+
+const withBusy = async (id: string, action: () => Promise<unknown>) => {
+  busyId.value = id
+  await action()
+  busyId.value = null
+}
+
+const connect = (id: string) => withBusy(id, async () => {
+  const session = await store.connect(id)
+  if (session && session.status !== 'connected') qrSessionId.value = id
+  else if (session) notify(`Sesión ${session.clientId} conectada.`)
+})
+</script>
+
 <template>
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="mb-8">
-              <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-3xl font-bold text-gray-900 mb-4">Gestión de Sesiones WhatsApp</h2>
-            <p class="text-gray-600">Crea y gestiona múltiples sesiones de WhatsApp simultáneamente</p>
-          </div>
-          
-          <!-- Estado de Socket.IO -->
-          <div class="flex items-center gap-3">
-            <div class="flex items-center gap-2">
-              <div class="w-3 h-3 rounded-full bg-blue-500"></div>
-              <span class="text-sm text-gray-600">Socket.IO Activo</span>
-            </div>
-          </div>
-        </div>
-    </div>
-
-    <!-- Notificación de éxito -->
-    <div 
-      v-if="showSuccessNotificationVisible" 
-      class="mb-4 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded animate-bounce"
-    >
-      <div class="flex items-center justify-between">
-        <span class="flex items-center gap-2">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-          </svg>
-          {{ successNotification }}
-        </span>
-        <button @click="showSuccessNotificationVisible = false" class="text-green-700 hover:text-green-900">
-          ×
-        </button>
+  <div class="mx-auto max-w-[1440px] px-4 pt-8 pb-16 sm:px-6 sm:pt-12">
+    <header class="mb-8 flex flex-col gap-6 lg:mb-10 lg:flex-row lg:items-end lg:justify-between">
+      <div class="max-w-xl">
+        <h1 class="text-3xl font-semibold tracking-tight text-balance text-stone-900 sm:text-4xl">Sesiones</h1>
+        <p class="mt-2 text-[15px] leading-relaxed text-stone-500">
+          Cada sesión es una cuenta de WhatsApp vinculada. Creala, escaneá el QR desde el teléfono y respondé desde acá. Las sesiones vinculadas se reconectan solas.
+        </p>
       </div>
-    </div>
 
-    <!-- Formulario para crear nueva sesión -->
-    <div class="bg-white rounded-lg shadow-md p-6 mb-8">
-      <h3 class="text-lg font-semibold text-gray-900 mb-4">Nueva Sesión</h3>
-      <form @submit.prevent="createNewSession" class="space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label for="clientId" class="block text-sm font-medium text-gray-700 mb-2">
-              ID del Cliente *
-            </label>
-            <input
-              id="clientId"
-              v-model="newSession.clientId"
-              type="text"
-              required
-              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-              placeholder="ej: cliente-1"
-            />
-          </div>
-          <div>
-            <label for="phoneNumber" class="block text-sm font-medium text-gray-700 mb-2">
-              Número de Teléfono (opcional)
-            </label>
-            <input
-              id="phoneNumber"
-              v-model="newSession.phoneNumber"
-              type="text"
-              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-              placeholder="ej: +1234567890"
-            />
-          </div>
+      <form class="panel flex w-full flex-col gap-3 p-3 sm:flex-row sm:items-end lg:w-auto" aria-label="Nueva sesión" @submit.prevent="create">
+        <div class="sm:w-64">
+          <label for="clientId" class="label">ID de cliente <span class="font-normal text-stone-400">· el número se detecta al vincular</span></label>
+          <input
+            id="clientId"
+            v-model="form.clientId"
+            type="text"
+            required
+            maxlength="64"
+            pattern="[A-Za-z0-9_\-]+"
+            title="Letras, números, guiones o guion bajo"
+            autocomplete="off"
+            class="field"
+            placeholder="ventas-norte"
+          />
         </div>
-        <button
-          type="submit"
-          :disabled="loading"
-          class="bg-green-600 text-white px-6 py-2 rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {{ loading ? 'Creando...' : 'Crear Sesión' }}
+        <button type="submit" :disabled="creating || !form.clientId.trim()" class="btn-primary h-9 shrink-0">
+          <span v-if="creating" class="spinner" aria-hidden="true"></span>
+          <PlusIcon v-else class="size-4" aria-hidden="true" />
+          {{ creating ? 'Creando' : 'Crear sesión' }}
         </button>
       </form>
-    </div>
+    </header>
 
-    <!-- Lista de sesiones -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <!-- Sesiones conectadas -->
-      <div class="bg-white rounded-lg shadow-md p-6">
-        <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-          <div class="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
-          Sesiones Conectadas ({{ connectedSessions.length }})
-        </h3>
-        <div v-if="connectedSessions.length === 0" class="text-gray-500 text-center py-8">
-          No hay sesiones conectadas
-        </div>
-        <div v-else class="space-y-4">
-          <SessionCard
-            v-for="session in connectedSessions"
-            :key="session.id"
-            :session="session"
-            @disconnect="disconnectSession"
-            @view-conversations="viewConversations"
-          />
-        </div>
+    <div class="mb-6 space-y-3 empty:hidden" aria-live="polite">
+      <div v-if="store.error" class="flex animate-rise items-start gap-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200 ring-inset">
+        <ExclamationTriangleIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <p class="flex-1">{{ store.error }}</p>
+        <button class="text-red-700 hover:text-red-900" aria-label="Cerrar aviso" @click="store.error = null"><XMarkIcon class="size-4" /></button>
       </div>
-
-      <!-- Sesiones desconectadas -->
-      <div class="bg-white rounded-lg shadow-md p-6">
-        <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-          <div class="w-3 h-3 bg-gray-400 rounded-full mr-2"></div>
-          Sesiones Desconectadas ({{ disconnectedSessions.length }})
-        </h3>
-        <div v-if="disconnectedSessions.length === 0" class="text-gray-500 text-center py-8">
-          No hay sesiones desconectadas
-        </div>
-        <div v-else class="space-y-4">
-          <SessionCard
-            v-for="session in disconnectedSessions"
-            :key="session.id"
-            :session="session"
-            @connect="connectSession"
-            @delete="deleteSession"
-          />
-        </div>
+      <div v-if="notice" class="flex animate-rise items-center gap-3 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900 ring-1 ring-brand-200 ring-inset">
+        <CheckCircleIcon class="size-4 shrink-0 text-brand-600" aria-hidden="true" />
+        <p class="flex-1">{{ notice }}</p>
+        <button class="text-brand-700 hover:text-brand-900" aria-label="Cerrar aviso" @click="notice = ''"><XMarkIcon class="size-4" /></button>
       </div>
     </div>
 
-    <!-- Modal de QR -->
+    <div v-if="!store.loaded && !store.error" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+      <div v-for="n in 3" :key="n" class="panel h-44 animate-pulse bg-stone-50"></div>
+    </div>
+
+    <section v-else-if="store.loaded && store.sessions.length === 0" class="panel flex flex-col items-start gap-4 px-6 py-12 sm:flex-row sm:items-center sm:px-10">
+      <span class="flex size-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
+        <DevicePhoneMobileIcon class="size-6" aria-hidden="true" />
+      </span>
+      <div>
+        <h2 class="text-base font-semibold text-stone-900">Todavía no hay sesiones</h2>
+        <p class="mt-1 max-w-md text-sm text-stone-500">
+          Escribí un ID de cliente arriba y tocá <span class="font-medium text-stone-700">Crear sesión</span>. Después vas a poder vincularla con un QR.
+        </p>
+      </div>
+    </section>
+
+    <div v-else class="space-y-10">
+      <section v-if="connected.length" aria-labelledby="connected-heading">
+        <h2 id="connected-heading" class="mb-3 flex items-center gap-2 text-sm font-medium text-stone-500">
+          <span class="dot bg-brand-500"></span> Conectadas <span class="num text-stone-400">{{ connected.length }}</span>
+        </h2>
+        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <SessionCard
+            v-for="session in connected"
+            :key="session.id"
+            :session="session"
+            :busy="busyId === session.id"
+            @open="id => router.push({ name: 'Chat', params: { sessionId: id } })"
+            @disconnect="id => withBusy(id, () => store.disconnect(id))"
+            @remove="id => withBusy(id, () => store.remove(id))"
+          />
+        </div>
+      </section>
+
+      <section v-if="others.length" aria-labelledby="others-heading">
+        <h2 id="others-heading" class="mb-3 flex items-center gap-2 text-sm font-medium text-stone-500">
+          <span class="dot bg-stone-300"></span> Sin conexión <span class="num text-stone-400">{{ others.length }}</span>
+        </h2>
+        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <SessionCard
+            v-for="session in others"
+            :key="session.id"
+            :session="session"
+            :busy="busyId === session.id"
+            @connect="connect"
+            @remove="id => withBusy(id, () => store.remove(id))"
+          />
+        </div>
+      </section>
+    </div>
+
     <QRModal
-      v-if="showQRModal"
-      :qr-code="currentQRCode"
-      :session="currentSession || {}"
-      :is-connecting="isConnecting"
-      @close="closeQRModal"
+      v-if="qrSession"
+      :session="qrSession"
+      :retrying="busyId === qrSession.id"
+      @close="qrSessionId = null"
+      @retry="connect(qrSession.id)"
     />
   </div>
 </template>
-
-<script lang="ts">
-import { defineComponent, ref, computed, onMounted, watch } from 'vue'
-import { useStore } from 'vuex'
-import { useRouter } from 'vue-router'
-import SessionCard from '../components/SessionCard.vue'
-import QRModal from '../components/QRModal.vue'
-// import LaravelEchoService from '../services/laravelEchoService' // DESHABILITADO
-import { WhatsAppSession } from '../types'
-
-export default defineComponent({
-  name: 'SessionsView',
-  components: {
-    SessionCard,
-    QRModal
-  },
-  setup() {
-    const store = useStore()
-    const router = useRouter()
-
-    const newSession = ref({
-      clientId: '',
-      phoneNumber: ''
-    })
-
-    const showQRModal = ref(false)
-    const currentQRCode = ref('')
-    const currentSession = ref<WhatsAppSession | null>(null)
-    const isConnecting = ref(false)
-    const successNotification = ref('')
-    const showSuccessNotificationVisible = ref(false)
-    
-
-    const loading = computed(() => store.state.whatsapp.loading)
-    const connectedSessions = computed(() => store.getters['whatsapp/connectedSessions'])
-    const disconnectedSessions = computed(() => store.getters['whatsapp/disconnectedSessions'])
-    const sessions = computed(() => store.state.whatsapp.sessions)
-
-    // 🔄 NUEVO: Watcher para detectar cambios en las sesiones
-    watch(sessions, (newSessions) => {
-      if (currentSession.value && showQRModal.value) {
-        const updatedSession = newSessions.find((s: WhatsAppSession) => s.id === currentSession.value?.id)
-        
-        if (updatedSession && updatedSession.isConnected && updatedSession.isAuthenticated) {
-          console.log('✅ Sesión autenticada exitosamente:', updatedSession)
-          
-          // Mostrar notificación de éxito
-          successNotification.value = `¡Sesión ${updatedSession.clientId} conectada exitosamente!`
-          showSuccessNotificationVisible.value = true
-          
-          // Cerrar el modal automáticamente
-          setTimeout(() => {
-            closeQRModal()
-            
-            // Ocultar notificación después de 5 segundos
-            setTimeout(() => {
-              showSuccessNotificationVisible.value = false
-              successNotification.value = ''
-            }, 5000)
-          }, 2000) // Esperar 2 segundos para que el usuario vea la notificación
-          
-          // Refrescar la lista de sesiones
-          store.dispatch('whatsapp/loadSessions')
-        }
-      }
-    }, { deep: true })
-
-    onMounted(async () => {
-      await store.dispatch('whatsapp/loadSessions')
-      
-      // 🔄 NUEVO: Usando solo Socket.IO - Laravel Echo deshabilitado
-      console.log('🔌 Socket.IO configurado para recibir eventos automáticamente')
-    })
-
-    const createNewSession = async () => {
-      try {
-        await store.dispatch('whatsapp/createSession', newSession.value)
-        newSession.value = { clientId: '', phoneNumber: '' }
-      } catch (error) {
-        console.error('Error creating session:', error)
-      }
-    }
-
-    const connectSession = async (sessionId: string) => {
-      try {
-        const result = await store.dispatch('whatsapp/connectSession', sessionId)
-        currentQRCode.value = result.qrCode
-        currentSession.value = result.session
-        showQRModal.value = true
-      } catch (error) {
-        console.error('Error connecting session:', error)
-      }
-    }
-
-    const disconnectSession = async (sessionId: string) => {
-      try {
-        await store.dispatch('whatsapp/disconnectSession', sessionId)
-        
-
-      } catch (error) {
-        console.error('Error disconnecting session:', error)
-      }
-    }
-
-    const deleteSession = async (sessionId: string) => {
-      try {
-
-        // TODO: Implementar eliminación de sesión
-        console.log('Delete session:', sessionId)
-      } catch (error) {
-        console.error('Error deleting session:', error)
-      }
-    }
-
-    const viewConversations = (sessionId: string) => {
-
-      router.push(`/chat/${sessionId}`)
-    }
-
-    const closeQRModal = () => {
-
-      showQRModal.value = false
-      currentQRCode.value = ''
-      currentSession.value = null
-      isConnecting.value = false
-    }
-
-
-
-    return {
-      newSession,
-      loading,
-      connectedSessions,
-      disconnectedSessions,
-      showQRModal,
-      currentQRCode,
-      currentSession,
-      isConnecting,
-      successNotification,
-      showSuccessNotificationVisible,
-      createNewSession,
-      connectSession,
-      disconnectSession,
-      deleteSession,
-      viewConversations,
-      closeQRModal
-    }
-  }
-})
-</script>
