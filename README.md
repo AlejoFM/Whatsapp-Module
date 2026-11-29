@@ -1,525 +1,108 @@
-# WhatsApp Manager - Kiteprop Challenge
+# WhatsApp Manager
 
-Un sistema completo de gestión de WhatsApp optimizado que permite manejar múltiples sesiones simultáneamente, con arquitectura de microservicios, comunicación en tiempo real y interfaz moderna.
-
-## 🚀 Características
-
-### 🏗️ Arquitectura de Microservicios
-- **Node.js WhatsApp Service**: Servicio principal con Clean Architecture + DDD
-- **Laravel API Gateway**: API intermediaria para proxy y validación
-- **Vue.js Frontend**: Interfaz de usuario moderna y reactiva
-- **Socket.IO**: Comunicación en tiempo real entre todos los servicios
-
-### 🔧 Backend Optimizado (Node.js + TypeScript)
-- **Clean Architecture + DDD**: Implementación de patrones empresariales
-- **wwebjs Integrado**: Manejo completo de sesiones de WhatsApp Web
-- **WebSocket en tiempo real**: Sincronización instantánea de mensajes y estados  
-- **API REST optimizada**: Endpoints con timeout y manejo de errores robusto
-- **QR automático**: Generación y renovación automática de códigos QR
-- **Múltiples sesiones**: Soporte concurrente para varias cuentas WhatsApp
-- **Gestión de contactos**: Carga inteligente y filtrado de contactos
-- **Sistema de mensajes**: Envío/recepción con persistencia y sincronización
-
-### 🎨 Frontend Moderno (Vue.js 3 + TypeScript)
-- **Interfaz responsiva**: Diseño adaptable con Tailwind CSS
-- **Gestión avanzada de sesiones**: Crear, conectar, desconectar con notificaciones
-- **Chat en tiempo real**: Mensajería instantánea con burbujas modernas
-- **Vista inteligente de conversaciones**: Lista con filtros, búsqueda y paginación
-- **Componentes optimizados**: Arquitectura modular con scroll virtual
-- **Notificaciones automáticas**: Confirmación de conexión y estados
-- **Modal QR interactivo**: Códigos QR con cierre automático tras éxito
-
-### 🚀 Laravel API Gateway
-- **Proxy inteligente**: Enrutamiento y validación de peticiones
-- **Timeout optimizado**: Manejo de peticiones largas (60s timeout)
-- **Middleware de seguridad**: Validación, rate limiting y CORS
-- **Manejo de errores**: Respuestas consistentes y logging
-
-## 🏗️ Arquitectura del Sistema
-
-### 🔄 Flujo de Comunicación
-```
-[Vue.js Frontend] ←→ [Laravel API] ←→ [Node.js Service] ←→ [WhatsApp Web]
-                    ↕                    ↕
-                 [Socket.IO] ←→ [Socket.IO Server]
-```
-
-### 📁 Estructura de Microservicios
+Gestión de varias cuentas de WhatsApp desde una sola interfaz: vinculás cada cuenta con un QR, ves sus chats y respondés en tiempo real.
 
 ```
-kiteprop-challenge/
-├── node-whatsapp-service/     # 🚀 Servicio principal WhatsApp
-│   ├── src/
-│   │   ├── domain/           # 🏛️ Capa de dominio (DDD)
-│   │   │   ├── entities/     # Entidades de negocio
-│   │   │   ├── repositories/ # Interfaces de repositorios
-│   │   │   └── services/     # Servicios de dominio
-│   │   ├── infrastructure/   # 🔧 Capa de infraestructura
-│   │   │   ├── repositories/ # Implementaciones de datos
-│   │   │   ├── services/     # WhatsApp Service optimizado
-│   │   │   ├── controllers/  # Controladores HTTP
-│   │   │   └── websocket/    # Manejo de Socket.IO
-│   │   └── shared/          # 📦 Código compartido
-│   └── sessions/            # 💾 Datos de sesiones WhatsApp
-├── laravel-whatsapp-api/      # 🛡️ API Gateway
-│   ├── app/Http/Controllers/ # Controladores de proxy
-│   ├── config/              # Configuración Laravel
-│   └── routes/              # Definición de rutas API
-└── vue-whatsapp-frontend/     # 🎨 Interfaz de usuario
-    ├── src/
-    │   ├── components/       # Componentes optimizados
-    │   │   ├── message/     # Componentes de mensajería
-    │   │   └── conversation/ # Componentes de chat
-    │   ├── views/           # Vistas principales
-    │   ├── store/           # Estado global (Vuex)
-    │   ├── services/        # Servicios API + WebSocket
-    │   └── viewmodels/      # Lógica de presentación
+Vue 3 (8080) ──/api──▶ Laravel 12 gateway (8000) ──▶ Node + Baileys (127.0.0.1:3000) ──▶ WhatsApp
+      └────────────/socket.io (tiempo real)──────────────────────┘
 ```
 
-### 🔧 Componentes Técnicos
+| Pieza | Qué hace | Stack |
+|---|---|---|
+| `node-whatsapp-service` | Conexión con WhatsApp (protocolo multi-dispositivo), sincronización y envío. Guarda sesiones, chats y mensajes en SQLite. | Node 22.13+, TypeScript 7, Baileys 7, Express 5, Socket.IO 4, `node:sqlite` |
+| `laravel-whatsapp-api` | Gateway público: proxy transparente a Node con token opcional y CORS. Es lo que se expone hacia afuera. | Laravel 12, PHP 8.2+ |
+| `vue-whatsapp-frontend` | Panel de administración. | Vue 3.5, Vite 8, Pinia, Tailwind 4 |
 
-#### Node.js WhatsApp Service (Puerto 3000)
-- **wwebjs**: Integración directa con WhatsApp Web
-- **Socket.IO Server**: Comunicación en tiempo real
-- **Express API**: Endpoints REST optimizados
-- **Session Management**: Manejo persistente de sesiones
+## Por qué Baileys y no whatsapp-web.js
 
-#### Laravel API Gateway (Puerto 8000)  
-- **HTTP Proxy**: Enrutamiento a Node.js con timeout de 60s
-- **Validation**: Middleware de validación de datos
-- **Error Handling**: Manejo unificado de errores
-- **CORS**: Configuración de políticas de origen
+La versión anterior abría un Chrome headless por sesión (unos 300 MB cada uno), tardaba alrededor de 10 s en mostrar el QR y en Windows se caía con `EBUSY` cuando WhatsApp cerraba la sesión. Baileys habla directamente el protocolo por WebSocket, sin navegador: el QR aparece en menos de un segundo, cada sesión consume decenas de MB y las sesiones vinculadas se reconectan solas al reiniciar.
 
-#### Vue.js Frontend (Puerto 8080)
-- **Composition API**: Lógica reactiva moderna
-- **Socket.IO Client**: Cliente WebSocket optimizado
-- **Tailwind CSS**: Diseño responsive
-- **Vuex Store**: Estado centralizado y reactivo
-
-## 🛠️ Stack Tecnológico
-
-### 🚀 Node.js WhatsApp Service
-- **Node.js 18+** + **TypeScript** - Runtime y tipado
-- **Express.js** - Framework web minimalista
-- **wwebjs** - Integración nativa con WhatsApp Web
-- **Socket.IO** - WebSocket bidireccional en tiempo real
-- **qrcode** - Generación de códigos QR dinámicos
-- **Clean Architecture** + **DDD** + **SOLID** - Patrones de diseño
-
-### 🛡️ Laravel API Gateway
-- **Laravel 10** + **PHP 8.1+** - Framework de API
-- **Guzzle HTTP** - Cliente HTTP con timeout configurado
-- **Spatie Packages** - Utilities y middleware
-
-### 🎨 Vue.js Frontend
-- **Vue.js 3** + **TypeScript** - Framework reactivo
-- **Composition API** - API moderna de Vue
-- **Vuex 4** - Gestión de estado centralizada
-- **Vue Router 4** - SPA routing
-- **Tailwind CSS 3** - Framework de utilidades CSS
-- **Socket.IO Client** - Cliente WebSocket reactivo
-- **Axios** - Cliente HTTP con interceptores
-
-## 📋 Requisitos del Sistema
-
-- **Node.js >= 18.0.0** (recomendado 18.x LTS)
-- **PHP >= 8.1** (para Laravel API Gateway)
-- **Composer** (gestor de dependencias PHP)
-- **npm o yarn** (gestor de dependencias Node.js)
-- **Navegador moderno** con soporte para ES2020+
-- **Chrome/Chromium** (recomendado para wwebjs)
-
-## ⚡ Inicio rápido (Windows)
-
-Con dependencias instaladas (`npm install` en `node-whatsapp-service` y `vue-whatsapp-frontend`, `composer install` en `laravel-whatsapp-api`) y los `.env` creados:
+## Inicio rápido (Windows)
 
 ```powershell
-./start-interview.ps1   # levanta Node (3000) -> Laravel (8000) -> Vue (8080)
+# 1. Dependencias (una vez)
+cd node-whatsapp-service; npm install; Copy-Item env.example .env; cd ..
+cd laravel-whatsapp-api;  composer install; Copy-Item .env.example .env; php artisan key:generate; cd ..
+cd vue-whatsapp-frontend; npm install; Copy-Item .env.example .env; cd ..
+
+# 2. Levantar todo
+./start-interview.ps1
 ```
 
-> **Navegador para WhatsApp Web:** el servicio Node usa el Chrome o Edge instalado en el sistema (se detecta solo). Si no hay ninguno, ejecutá `npx puppeteer browsers install chrome` o definí `PUPPETEER_EXECUTABLE_PATH`.
->
-> Las sesiones se guardan en memoria: al reiniciar Node hay que volver a crearlas (la vinculación de WhatsApp sí persiste en `node-whatsapp-service/sessions/`).
+Abrí http://localhost:8080, creá una sesión, tocá **Vincular con QR** y escaneá desde *WhatsApp → Configuración → Dispositivos vinculados*.
 
-## 🚀 Instalación y Configuración
+Para levantar cada pieza por separado:
 
-### 1. Clonar el Repositorio
+| Pieza | Comando | Puerto |
+|---|---|---|
+| Node | `npm run dev` | 3000 |
+| Laravel | `php artisan serve --host=127.0.0.1 --port=8000` | 8000 |
+| Vue | `npm run dev` (Vite proxya `/api` a Laravel y `/socket.io` a Node) | 8080 |
+
+## Cómo se usa
+
+- **Sesiones.** Una sesión es una cuenta vinculada. Puede estar *Conectada*, *Conectando*, *Esperando QR* o *Desconectada*. **Pausar** corta la conexión pero conserva la vinculación, así que se vuelve a conectar sin QR. El ícono de borrar desvincula el dispositivo y elimina el historial guardado.
+- **Chats.** El historial llega por sincronización: al vincular, WhatsApp envía los chats recientes y aparecen a medida que llegan. Después todo queda guardado en `node-whatsapp-service/data/whatsapp.db`. Los filtros son *Todos*, *Contactos* (agendados) y *Otros*.
+- **Escribir a un número nuevo.** Tipeá el número en el buscador (por ejemplo `+54 9 11 4823 1907`) y elegí *Escribir a…*.
+- **Mensajes.** El envío es optimista: si falla, la burbuja queda marcada con *Reintentar*. Los ticks muestran enviado, entregado y leído en vivo.
+
+## API (Node, detrás del gateway)
+
+Todas las rutas van bajo `/api/whatsapp` y responden `{ "success": true, "data": ... }` o `{ "success": false, "message": "..." }`.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/sessions` | Lista de sesiones con su estado |
+| POST | `/sessions` | Crear sesión. Body: `{ "clientId": "ventas-norte" }` (letras, números, `-` o `_`) |
+| GET | `/sessions/:id` | Una sesión |
+| POST | `/sessions/:id/connect` | Conectar. Devuelve la sesión con `qr` (data URL) o ya conectada |
+| POST | `/sessions/:id/disconnect` | Pausar: corta la conexión y conserva la vinculación |
+| DELETE | `/sessions/:id` | Desvincular y borrar todo |
+| GET | `/sessions/:id/chats?filter=all\|contacts\|others&search=&limit=50&offset=0` | Chats ordenados por último mensaje: `{ items, total }` |
+| GET | `/sessions/:id/chats/:jid/messages?limit=50&before=<ms>` | Mensajes en orden cronológico; `before` pagina hacia atrás |
+| POST | `/sessions/:id/chats/:jid/read` | Marcar como leído (envía el acuse a WhatsApp) |
+| POST | `/sessions/:id/messages` | Enviar texto. Body: `{ "to": "<jid o número>", "body": "..." }` |
+| GET | `/health` (raíz de Node) | Estado del servicio |
+
+**Eventos de Socket.IO:**
+
+| Evento | Payload | Cuándo |
+|---|---|---|
+| `session` | `{ session }` | Cambió el estado o hay un QR nuevo |
+| `message` | `{ sessionId, message, chat }` | Mensaje nuevo, entrante o enviado |
+| `message-status` | `{ sessionId, message }` | Cambió el tick (entregado o leído) |
+| `chat` | `{ sessionId, chat }` | Cambió un chat (no leídos, nombre) |
+| `chats-synced` | `{ sessionId }` | Llegó una tanda del historial |
+
+## Configuración
+
+| Variable | Dónde | Default | Para qué |
+|---|---|---|---|
+| `HOST` / `PORT` | Node | `127.0.0.1` / `3000` | Node solo escucha en local; desde afuera se entra por Laravel |
+| `DATA_DIR` | Node | `./data` | Credenciales de WhatsApp y base SQLite. **No commitear.** |
+| `CORS_ORIGINS` | Node | localhost:8080/5173 | Orígenes permitidos para el socket |
+| `LOG_LEVEL` / `BAILEYS_LOG_LEVEL` | Node | `info` / `warn` | Nivel de logs |
+| `NODE_WHATSAPP_SERVICE_URL` | Laravel | `http://127.0.0.1:3000` | A dónde reenvía el gateway |
+| `WHATSAPP_API_TOKEN` | Laravel | vacío | Si tiene valor, el gateway exige `Authorization: Bearer <token>` |
+| `CORS_ALLOWED_ORIGINS` | Laravel | localhost:8080/5173 | Orígenes permitidos para la API |
+| `VITE_API_TOKEN` | Vue | vacío | El mismo token, si el gateway lo exige |
+
+### Exponerlo por un túnel
+
+1. Definí `WHATSAPP_API_TOKEN` con un valor largo y aleatorio en `laravel-whatsapp-api/.env`.
+2. Agregá el dominio que va a llamar a la API (por ejemplo `https://agrolify.com.ar`) a `CORS_ALLOWED_ORIGINS`.
+3. Exponé **solo el puerto 8000** (Laravel). Node queda en `127.0.0.1` y no se publica.
+
+## Tests
 
 ```bash
-git clone <repository-url>
-cd kiteprop-challenge
+cd node-whatsapp-service && npm test         # node:test: mensajes, identidades LID y base SQLite
+cd laravel-whatsapp-api && php artisan test  # proxy, token y errores del gateway
+cd vue-whatsapp-frontend && npm run build    # vue-tsc + build de producción
 ```
 
-### 2. Configurar Node.js WhatsApp Service (Puerto 3000)
-
-```bash
-cd node-whatsapp-service
-
-# Instalar dependencias
-npm install
-
-# Crear archivo de entorno
-cp env.example .env
-
-# Configurar variables de entorno
-# PORT=3000
-# FRONTEND_URL=http://localhost:8080
-# NODE_ENV=development
-
-# Iniciar en modo desarrollo con hot reload
-npm run dev
-
-# O construir y ejecutar en producción
-npm run build
-npm start
-```
-
-### 3. Configurar Laravel API Gateway (Puerto 8000)
-
-```bash
-cd laravel-whatsapp-api
-
-# Instalar dependencias PHP
-composer install
-
-# Crear archivo de entorno
-cp .env.example .env
-
-# Generar clave de aplicación
-php artisan key:generate
-
-# Configurar variables de entorno
-# NODE_WHATSAPP_SERVICE_URL=http://localhost:3000
-
-# Iniciar servidor de desarrollo
-php artisan serve
-```
-
-### 4. Configurar Vue.js Frontend (Puerto 8080)
-
-```bash
-cd vue-whatsapp-frontend
-
-# Instalar dependencias
-npm install
-
-# Crear archivo de entorno
-# No hace falta .env: por defecto usa http://localhost:8000/api y http://localhost:3000
-
-# Configurar variables de entorno
-# VUE_APP_API_URL=http://localhost:8000/api
-# VUE_APP_SOCKET_URL=http://localhost:3000
-
-# Iniciar servidor de desarrollo con hot reload
-npm run serve
-
-# O construir para producción
-npm run build
-```
-
-## 🔧 Configuración del Entorno
-
-### Variables de Entorno Backend (.env)
-
-```env
-# Configuración del servidor
-PORT=3000
-NODE_ENV=development
-
-# Configuración del frontend
-FRONTEND_URL=http://localhost:8080
-
-# Configuración de WhatsApp
-WHATSAPP_SESSION_PATH=./sessions
-
-# Configuración de seguridad
-CORS_ORIGIN=http://localhost:8080
-
-# Configuración de rate limiting
-RATE_LIMIT_WINDOW_MS=900000
-RATE_LIMIT_MAX_REQUESTS=100
-```
-
-### Variables de Entorno Frontend (.env)
-
-```env
-VUE_APP_API_URL=http://localhost:8000/api
-VUE_APP_SOCKET_URL=http://localhost:3000
-```
-
-## 📱 Guía de Uso del Sistema
-
-### 🔥 Orden de Inicio de Servicios
-
-1. **Iniciar Node.js Service** (Puerto 3000) - Servicio principal
-2. **Iniciar Laravel API** (Puerto 8000) - Gateway intermedio  
-3. **Iniciar Vue.js Frontend** (Puerto 8080) - Interfaz de usuario
-
-### 🆕 1. Crear Nueva Sesión
-
-1. Acceder a `http://localhost:8080`
-2. En la vista principal, completar el formulario:
-   - **ID del Cliente**: Identificador único (ej: `cliente-1`)
-   - **Número de Teléfono** (opcional): Para referencia
-3. Hacer clic en **"Crear Sesión"**
-4. La sesión aparecerá en "Sesiones Desconectadas"
-
-### 📱 2. Conectar Sesión WhatsApp
-
-1. Hacer clic en **"Conectar"** en la sesión deseada
-2. Se abrirá un modal con código QR generado automáticamente
-3. **En tu teléfono móvil:**
-   - Abrir WhatsApp
-   - Ir a **Configuración > Dispositivos vinculados**
-   - Tocar **"Vincular un dispositivo"**
-   - Escanear el código QR del modal
-4. **El modal se cerrará automáticamente** tras conexión exitosa
-5. Aparecerá una **notificación verde** de confirmación
-6. La sesión se moverá a **"Sesiones Conectadas"**
-
-### 💬 3. Gestionar Conversaciones
-
-1. En una sesión conectada, hacer clic en **"Ver Conversaciones"**
-2. Se cargará la vista de conversaciones con **4 pestañas:**
-   - **👥 Contactos**: Personas en tu agenda
-   - **💬 Chats de Contactos**: Conversaciones activas
-   - **💬 Conversaciones de Contactos**: Historial detallado
-   - **📱 Otros Chats**: Números no agregados
-3. Usar **"📱 Cargar Contactos"** para sincronizar
-4. **Hacer clic en cualquier contacto/conversación** para abrir el chat
-
-### ✉️ 4. Chatear en Tiempo Real
-
-1. En la vista de chat:
-   - **Campo de texto** en la parte inferior
-   - **Historial de mensajes** con burbujas diferenciadas
-   - **Scroll automático** a mensajes nuevos
-2. Escribir mensaje y presionar **Enter** o **"Enviar"**
-3. **Los mensajes se sincronizan en tiempo real** entre:
-   - Tu WhatsApp móvil
-   - La interfaz web del sistema
-   - Otros dispositivos vinculados
-
-### 🔄 5. Funciones Avanzadas
-
-- **Reconexión automática**: Si se pierde conexión, se reintenta automáticamente
-- **Notificaciones en tiempo real**: Estados de sesión y nuevos mensajes
-- **Scroll virtual**: Optimizado para conversaciones largas
-- **Búsqueda de mensajes**: Filtros y búsqueda en tiempo real
-- **Responsive design**: Funciona en móvil, tablet y desktop
-
-## 🔌 API Endpoints Optimizados
-
-### 🔐 Rutas de Sesiones (Laravel Gateway → Node.js)
-
-| Método | Endpoint | Descripción | Timeout |
-|--------|----------|-------------|---------|
-| `POST` | `/api/whatsapp/sessions` | Crear nueva sesión | 60s |
-| `GET` | `/api/whatsapp/sessions` | Obtener todas las sesiones | 60s |
-| `GET` | `/api/whatsapp/sessions/:sessionId` | Estado de sesión específica | 60s |
-| `POST` | `/api/whatsapp/sessions/:sessionId/connect` | Conectar y generar QR | 60s |
-| `POST` | `/api/whatsapp/sessions/:sessionId/disconnect` | Desconectar sesión | 60s |
-
-### 💬 Rutas de Mensajería
-
-| Método | Endpoint | Descripción | Optimización |
-|--------|----------|-------------|--------------|
-| `POST` | `/api/whatsapp/sessions/:sessionId/messages` | Enviar mensaje | Instant |
-| `GET` | `/api/whatsapp/sessions/:sessionId/chats/:chatId/messages` | Obtener mensajes (sin filtros) | Cache |
-
-### 👥 Rutas de Contactos (Optimizadas)
-
-| Método | Endpoint | Descripción | Performance |
-|--------|----------|-------------|-------------|
-| `GET` | `/api/whatsapp/sessions/:sessionId/contacts` | Obtener contactos | ⚡ Optimizado |
-| `GET` | `/api/whatsapp/sessions/:sessionId/chats/contacts` | Chats de contactos | ⚡ Batch loading |
-| `GET` | `/api/whatsapp/sessions/:sessionId/chats/non-contacts` | Chats de no-contactos | ⚡ Filtrado |
-
-### 🗨️ Rutas de Conversaciones
-
-| Método | Endpoint | Descripción | Features |
-|--------|----------|-------------|----------|
-| `GET` | `/api/whatsapp/sessions/:sessionId/conversations/contacts` | Conversaciones de contactos | Grid responsive |
-| `GET` | `/api/whatsapp/sessions/:sessionId/conversations/non-contacts` | Conversaciones de no-contactos | Scroll virtual |
-| `GET` | `/api/whatsapp/sessions/:sessionId/conversations/realtime` | Conversaciones en tiempo real | Live updates |
-| `GET` | `/api/whatsapp/sessions/:sessionId/conversations/:phoneNumber` | Conversación específica | Detail view |
-
-### ⚡ Parámetros de Optimización
-
-#### Paginación Estándar
-```http
-GET /api/endpoint?limit=50&offset=0
-```
-
-#### Filtros de Mensajes (Eliminados)
-```http
-# ❌ Antes (complejo):
-GET /messages?includeFromMe=true&fromDate=2024-01-01
-
-# ✅ Ahora (simple):
-GET /messages?limit=100  # Siempre incluye todos los mensajes
-```
-
-### 🏃‍♂️ Mejoras de Performance
-
-- **Timeout configurado**: 60 segundos para operaciones largas
-- **Batch loading**: Contactos cargados en una sola petición
-- **Cache interno**: Sesiones y contactos cached
-- **Lazy loading**: Conversaciones cargadas bajo demanda
-- **Filtros optimizados**: Eliminación de parámetros innecesarios
-
-## 🔌 WebSocket Events
-
-### Eventos del Cliente
-
-- `join-session` - Unirse a una sala de sesión
-- `leave-session` - Salir de una sala de sesión
-
-### Eventos del Servidor
-
-- `message-received` - Nuevo mensaje recibido
-- `session-status-changed` - Cambio de estado de sesión
-- `connection-status-changed` - Cambio de estado de conexión
-
-## 🧪 Pruebas
-
-### Backend
-
-```bash
-cd node-whatsapp-service
-
-# Ejecutar tests
-npm test
-
-# Ejecutar tests en modo watch
-npm run test:watch
-```
-
-### Frontend
-
-```bash
-cd vue-whatsapp-frontend
-
-# Ejecutar tests unitarios
-npm run test:unit
-```
-
-## 📦 Estructura de Archivos
-
-```
-kiteprop-challenge/
-├── node-whatsapp-service/          # Backend Node.js
-│   ├── src/
-│   │   ├── domain/                # Entidades y lógica de negocio
-│   │   ├── application/           # Casos de uso
-│   │   ├── infrastructure/        # Implementaciones técnicas
-│   │   └── shared/                # Código compartido
-│   ├── package.json
-│   └── tsconfig.json
-├── vue-whatsapp-frontend/          # Frontend Vue.js
-│   ├── src/
-│   │   ├── components/            # Componentes reutilizables
-│   │   ├── views/                 # Vistas principales
-│   │   ├── store/                 # Estado global
-│   │   ├── services/              # Servicios de API
-│   │   └── router/                # Configuración de rutas
-│   ├── package.json
-│   └── tailwind.config.js
-└── README.md
-```
-
-## 🚀 Despliegue
-
-### Backend (Producción)
-
-```bash
-cd node-whatsapp-service
-
-# Construir proyecto
-npm run build
-
-# Iniciar en producción
-npm run start:prod
-```
-
-### Frontend (Producción)
-
-```bash
-cd vue-whatsapp-frontend
-
-# Construir proyecto
-npm run build
-
-# Los archivos se generan en /dist
-# Servir con nginx, Apache o cualquier servidor web
-```
-
-## 🔒 Seguridad
-
-- **CORS configurado** para control de orígenes
-- **Rate limiting** para prevenir abuso de API
-- **Helmet** para headers de seguridad HTTP
-- **Validación de entrada** en todos los endpoints
-- **Manejo de errores** centralizado y seguro
-
-## 📈 Escalabilidad
-
-### Backend
-- **Arquitectura modular** para fácil extensión
-- **Repositorios abstractos** para cambiar base de datos
-- **Eventos desacoplados** para procesamiento asíncrono
-- **Rate limiting** configurable por endpoint
-
-### Frontend
-- **Componentes reutilizables** para consistencia
-- **Estado global centralizado** para gestión eficiente
-- **Lazy loading** para optimización de rendimiento
-- **Responsive design** para múltiples dispositivos
-
-## 🤝 Contribución
-
-1. Fork el proyecto
-2. Crear una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abrir un Pull Request
-
-## 📄 Licencia
-
-Este proyecto está bajo la Licencia MIT. Ver el archivo `LICENSE` para más detalles.
-
-## 🆘 Soporte
-
-Para soporte técnico o preguntas sobre el proyecto:
-
-- Crear un issue en GitHub
-- Contactar al equipo de desarrollo
-- Revisar la documentación de la API
-
-## 🔮 Roadmap
-
-### ✅ Funcionalidades Implementadas
-
-- [x] **Arquitectura de microservicios** - Node.js + Laravel + Vue.js
-- [x] **API Gateway optimizada** - Laravel con timeout de 60s  
-- [x] **WebSocket en tiempo real** - Socket.IO bidireccional
-- [x] **Gestión avanzada de sesiones** - Crear, conectar, desconectar
-- [x] **Modal QR automático** - Generación y cierre automático
-- [x] **Chat optimizado** - Mensajes sin filtros innecesarios
-- [x] **Carga inteligente de contactos** - Batch loading optimizado
-- [x] **Interfaz responsive** - Grid responsivo y scroll virtual
-- [x] **Notificaciones en tiempo real** - Estados y confirmaciones
-- [x] **Limpieza de código** - Eliminación de código innecesario
-- [x] **Manejo de errores robusto** - Timeout y error handling
-
-### 🚀 Próximas Funcionalidades
-
-- [ ] **Soporte para grupos de WhatsApp** - Gestión de grupos
-- [ ] **Envío de archivos multimedia** - Imágenes, videos, documentos
-- [ ] **Base de datos persistente** - PostgreSQL/MySQL para historial
-- [ ] **Sistema de notificaciones push** - Push notifications web
-- [ ] **Docker containerization** - Despliegue containerizado
-
----
-
-**Desarrollado con ❤️ para el Kiteprop Challenge**
+## Notas
+
+- Baileys es una librería no oficial. WhatsApp puede limitar o bloquear cuentas que envíen mensajes masivos o automatizados; usala para atención uno a uno.
+- Por defecto se sincroniza el historial reciente que manda WhatsApp, no todo. Para traer más historial hay que activar `syncFullHistory` en `src/whatsapp.ts`.
+- Hoy solo se envía texto. Los mensajes multimedia que llegan se muestran como etiqueta (`Imagen: …`, `Audio`) sin descargar el archivo.

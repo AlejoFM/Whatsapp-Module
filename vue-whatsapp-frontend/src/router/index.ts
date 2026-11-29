@@ -1,24 +1,11 @@
-import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import SessionsView from '../views/SessionsView.vue'
-import ChatView from '../views/ChatView.vue'
 
-const routes: Array<RouteRecordRaw> = [
-  {
-    path: '/',
-    name: 'Sessions',
-    component: SessionsView
-  },
-  {
-    path: '/chat/:sessionId/:phoneNumber?',
-    name: 'Chat',
-    component: ChatView,
-    props: true
-  }
-]
-
-const router = createRouter({
-  history: createWebHistory(process.env.BASE_URL),
-  routes
+export default createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    { path: '/', name: 'Sessions', component: SessionsView },
+    { path: '/chat/:sessionId', name: 'Chat', component: () => import('../views/ChatView.vue'), props: true },
+    { path: '/:pathMatch(.*)*', redirect: '/' }
+  ]
 })
-
-export default router

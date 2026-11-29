@@ -31,4 +31,10 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'whatsapp' => [
+        'url' => env('NODE_WHATSAPP_SERVICE_URL', 'http://127.0.0.1:3000'),
+        // Vacio = sin auth (dev local). En prod: Authorization: Bearer <token>.
+        'token' => env('WHATSAPP_API_TOKEN'),
+    ],
+
 ];

@@ -100,3 +100,7 @@ coverage/
 
 # TypeScript build output
 *.tsbuildinfo
+
+# Datos locales de WhatsApp (credenciales y base SQLite)
+data/
+sessions/

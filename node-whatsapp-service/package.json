@@ -1,55 +1,36 @@
 {
   "name": "whatsapp-service",
-  "version": "1.0.0",
-  "description": "WhatsApp integration service using wwebjs with Clean Architecture and DDD",
+  "version": "2.0.0",
+  "description": "Servicio de WhatsApp multi-sesión sobre Baileys (protocolo multi-dispositivo, sin navegador)",
+  "type": "module",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "ts-node-dev -r tsconfig-paths/register --respawn --transpile-only src/index.ts",
-    "start": "node -r tsconfig-paths/register dist/index.js",
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
     "build": "tsc",
-    "start:prod": "npm run build && npm run start"
+    "start": "node --env-file-if-exists=.env dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/**/*.test.ts"
   },
-  "keywords": [
-    "whatsapp",
-    "wwebjs",
-    "clean-architecture",
-    "ddd",
-    "typescript"
-  ],
-  "author": "Kiteprop Challenge",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "dependencies": {
-    "class-transformer": "^0.5.1",
-    "class-validator": "^0.14.0",
-    "cors": "^2.8.5",
-    "dotenv": "^16.3.1",
-    "express": "^4.18.2",
-    "express-rate-limit": "^6.10.0",
-    "helmet": "^7.0.0",
-    "joi": "^17.9.2",
-    "qrcode": "^1.5.3",
-    "socket.io": "^4.7.2",
-    "uuid": "^9.0.0",
-    "whatsapp-web.js": "^1.32.0",
-    "winston": "^3.10.0"
+    "baileys": "7.0.0-rc14",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "pino": "^10.4.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
-    "@types/cors": "^2.8.13",
-    "@types/express": "^4.17.17",
-    "@types/jest": "^29.5.4",
-    "@types/node": "^20.5.0",
-    "@types/qrcode": "^1.5.2",
-    "@types/uuid": "^9.0.2",
-    "@typescript-eslint/eslint-plugin": "^6.4.0",
-    "@typescript-eslint/parser": "^6.4.0",
-    "eslint": "^8.47.0",
-    "jest": "^29.6.1",
-    "ts-jest": "^29.1.1",
-    "ts-node-dev": "^2.0.0",
-    "tsconfig-paths": "^4.2.0",
-    "typescript": "^5.1.6"
-  },
-  "engines": {
-    "node": ">=18.0.0"
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.0.0",
+    "@types/qrcode": "^1.5.5",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
   }
 }

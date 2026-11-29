@@ -1,6 +1,31 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/* Un solo acento (verde petróleo desaturado) sobre grises cálidos (stone). */
+@theme {
+  --font-sans: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+
+  --color-brand-50: #effaf7;
+  --color-brand-100: #d6f1ea;
+  --color-brand-200: #ade2d5;
+  --color-brand-300: #7ccbba;
+  --color-brand-400: #4aac9a;
+  --color-brand-500: #2b8f7e;
+  --color-brand-600: #1d7566;
+  --color-brand-700: #0f6b5c;
+  --color-brand-800: #134f45;
+  --color-brand-900: #12423a;
+
+  --shadow-soft: 0 1px 2px rgb(41 37 36 / 0.04), 0 4px 16px -4px rgb(41 37 36 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(41 37 36 / 0.04), 0 16px 40px -12px rgb(41 37 36 / 0.22);
+
+  --animate-rise: rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes rise {
+    from { transform: translateY(6px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+}
 
 @layer base {
   html,
@@ -10,7 +35,6 @@
 
   body {
     margin: 0;
-    font-feature-settings: 'ss01', 'cv11';
   }
 
   :focus-visible {
@@ -23,57 +47,57 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: theme('colors.stone.300') transparent;
+    scrollbar-color: var(--color-stone-300) transparent;
+  }
+
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
   }
 }
 
-@layer components {
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium
-      transition duration-200 ease-out active:translate-y-px
-      disabled:pointer-events-none disabled:opacity-50;
-  }
-  .btn-primary {
-    @apply btn bg-brand-700 text-white shadow-sm hover:bg-brand-800;
-  }
-  .btn-secondary {
-    @apply btn bg-white text-stone-700 ring-1 ring-inset ring-stone-200 hover:bg-stone-50 hover:text-stone-900;
-  }
-  .btn-ghost {
-    @apply btn text-stone-600 hover:bg-stone-200/60 hover:text-stone-900;
-  }
-  .btn-danger {
-    @apply btn text-red-700 hover:bg-red-50;
-  }
-  .btn-icon {
-    @apply inline-flex h-9 w-9 items-center justify-center rounded-lg text-stone-500 transition duration-200
-      hover:bg-stone-200/60 hover:text-stone-900 active:translate-y-px disabled:opacity-50;
-  }
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition duration-200 ease-out active:translate-y-px disabled:pointer-events-none disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-brand-700 text-white shadow-xs hover:bg-brand-800;
+}
+@utility btn-secondary {
+  @apply btn bg-white text-stone-700 ring-1 ring-stone-200 ring-inset hover:bg-stone-50 hover:text-stone-900;
+}
+@utility btn-ghost {
+  @apply btn text-stone-600 hover:bg-stone-200/60 hover:text-stone-900;
+}
+@utility btn-danger {
+  @apply btn bg-red-600 text-white hover:bg-red-700;
+}
+@utility btn-icon {
+  @apply inline-flex size-9 items-center justify-center rounded-lg text-stone-500 transition duration-200 hover:bg-stone-200/60 hover:text-stone-900 active:translate-y-px disabled:opacity-50;
+}
 
-  .field {
-    @apply block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-stone-900 ring-1 ring-inset ring-stone-200
-      placeholder:text-stone-400 transition duration-200
-      focus:outline-none focus:ring-2 focus:ring-brand-500;
-  }
-  .label {
-    @apply mb-1.5 block text-xs font-medium text-stone-600;
-  }
-
-  .panel {
-    @apply rounded-2xl bg-white shadow-soft ring-1 ring-stone-900/5;
-  }
-
-  .avatar {
-    @apply flex shrink-0 items-center justify-center rounded-xl font-semibold;
-  }
-
-  .dot {
-    @apply inline-block h-2 w-2 shrink-0 rounded-full;
-  }
-
-  .num {
-    font-variant-numeric: tabular-nums;
-  }
+@utility field {
+  @apply block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-stone-900 ring-1 ring-stone-200 ring-inset transition duration-200 placeholder:text-stone-400 focus:ring-2 focus:ring-brand-500 focus:outline-none;
+}
+@utility label {
+  @apply mb-1.5 block text-xs font-medium text-stone-600;
+}
+@utility panel {
+  @apply rounded-2xl bg-white shadow-soft ring-1 ring-stone-900/5;
+}
+@utility avatar {
+  @apply flex shrink-0 items-center justify-center rounded-xl font-semibold;
+}
+@utility dot {
+  @apply inline-block size-2 shrink-0 rounded-full;
+}
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+@utility spinner {
+  @apply size-4 animate-spin rounded-full border-2 border-current border-t-transparent;
+}
+@utility conv-row {
+  @apply flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition duration-200 hover:bg-stone-100 active:bg-stone-200/70;
 }
 
 @media (prefers-reduced-motion: reduce) {

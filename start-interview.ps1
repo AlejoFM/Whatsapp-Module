@@ -1,5 +1,5 @@
-# Arranque minimo para entrevista: Node (WhatsApp) -> Laravel -> Vue.
-# Orden importa: Laravel proxea a Node. No exige RabbitMQ.
+# Arranque local: Node (WhatsApp, 3000) -> Laravel (gateway, 8000) -> Vue (8080).
+# Laravel proxea a Node y Vite proxea /api y /socket.io, así que el orden importa poco, pero Node va primero.
 
 $root = $PSScriptRoot
 
@@ -12,13 +12,10 @@ foreach ($port in 3000, 8000, 8080) {
 Start-Sleep -Seconds 1
 
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root\node-whatsapp-service'; npm run dev"
-Start-Sleep -Seconds 2
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root\laravel-whatsapp-api'; php artisan serve --host=127.0.0.1 --port=8000"
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root\vue-whatsapp-frontend'; npm run serve"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root\vue-whatsapp-frontend'; npm run dev"
 
-Write-Host "Levantando (espera ~30s a que Vue compile):"
-Write-Host "  Vue:     http://localhost:8080"
-Write-Host "  Laravel: http://127.0.0.1:8000"
-Write-Host "  Node:    http://localhost:3000/health"
-Write-Host ""
-Write-Host "No uses start-whatsapp-system-local.bat (pide RabbitMQ)."
+Write-Host "Levantando:"
+Write-Host "  App:     http://localhost:8080"
+Write-Host "  Gateway: http://127.0.0.1:8000/api/whatsapp/sessions"
+Write-Host "  Node:    http://127.0.0.1:3000/health"
